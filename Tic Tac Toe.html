@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Tic-Tac-Toe Training & Strategy Suite</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-gradient-1: #090d16;
+            --bg-gradient-2: #05070c;
+            --bg-gradient-accent: rgba(56, 189, 248, 0.15);
+            --bg-surface: rgba(17, 24, 39, 0.7);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --text-primary: #f9fafb;
+            --text-secondary: #9ca3af;
+            --color-accent: #38bdf8;
+            --color-accent-glow: rgba(56, 189, 248, 0.4);
+            --color-success: #10b981;
+            --color-warning: #f59e0b;
+            --color-danger: #ef4444;
+            --panel-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.7);
+        }
+
+        body.theme-emerald {
+            --bg-gradient-1: #040d0a;
+            --bg-gradient-2: #020605;
+            --bg-gradient-accent: rgba(52, 211, 153, 0.12);
+            --bg-surface: rgba(10, 31, 24, 0.7);
+            --border-color: rgba(255, 255, 255, 0.06);
+            --text-primary: #ecfdf5;
+            --text-secondary: #a7f3d0;
+            --color-accent: #34d399;
+            --color-accent-glow: rgba(52, 211, 153, 0.3);
+        }
+
+        body.theme-amber {
+            --bg-gradient-1: #100a05;
+            --bg-gradient-2: #060402;
+            --bg-gradient-accent: rgba(251, 191, 36, 0.1);
+            --bg-surface: rgba(28, 18, 12, 0.7);
+            --border-color: rgba(255, 255, 255, 0.06);
+            --text-primary: #fdf8f5;
+            --text-secondary: #fde68a;
+            --color-accent: #fbbf24;
+            --color-accent-glow: rgba(251, 191, 36, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background-color: var(--bg-gradient-2);
+            background-image: 
+                radial-gradient(circle at 10% 20%, var(--bg-gradient-accent) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, var(--bg-gradient-accent) 0%, transparent 45%),
+                linear-gradient(to bottom, var(--bg-gradient-1), var(--bg-gradient-2));
+            background-attachment: fixed;
+            background-size: 100% 100%;
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 40px 20px;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            top: 20%;
+            left: 25%;
+            width: 400px;
+            height: 400px;
+            background: var(--color-accent);
+            opacity: 0.03;
+            filter: blur(120px);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: drift 25s infinite alternate ease-in-out;
+        }
+
+        @keyframes drift {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(100px, 50px) scale(1.2); }
+        }
+
+        .workspace-grid {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 28px;
+            width: 100%;
+            max-width: 1100px;
+            align-items: start;
+        }
+
+        @media (max-width: 900px) {
+            .workspace-grid {
+                grid-template-columns: 1fr;
+                max-width: 540px;
+            }
+        }
+
+        .workspace-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 28px;
+            width: 100%;
+        }
+
+        .app-panel {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 32px;
+            box-shadow: var(--panel-shadow);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            transition: border-color 0.3s ease;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .panel-header h1 {
+            font-size: 1.15rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            background: linear-gradient(135deg, var(--text-primary) 30%, var(--text-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .panel-header h2 {
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-secondary);
+        }
+
+        .status-badge {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 8px 16px;
+            border-radius: 30px;
+            background: rgba(156, 163, 175, 0.08);
+            color: var(--text-secondary);
+            font-weight: 700;
+            border: 1px solid rgba(156, 163, 175, 0.15);
+            transition: all 0.3s ease;
+        }
+        .status-badge.your-turn { 
+            background: rgba(56, 189, 248, 0.08); 
+            color: var(--color-accent); 
+            border-color: rgba(56, 189, 248, 0.25);
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.1);
+        }
+        .status-badge.won { 
+            background: rgba(16, 185, 129, 0.08); 
+            color: var(--color-success); 
+            border-color: rgba(16, 185, 129, 0.25);
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.1);
+        }
+        .status-badge.lost { 
+            background: rgba(239, 68, 68, 0.08); 
+            color: var(--color-danger); 
+            border-color: rgba(239, 68, 68, 0.25);
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.1);
+        }
+
+        .game-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin: 28px auto;
+            max-width: 360px;
+        }
+
+        .game-cell {
+            aspect-ratio: 1;
+            background-color: rgba(0, 0, 0, 0.25);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 3.2rem;
+            font-weight: 500;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .game-cell:hover {
+            background-color: rgba(255, 255, 255, 0.03);
+            border-color: var(--color-accent);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px -10px var(--color-accent-glow);
+        }
+
+        .game-cell.marker-x { 
+            color: var(--color-accent); 
+            text-shadow: 0 0 15px var(--color-accent-glow);
+        }
+        .game-cell.marker-o { 
+            color: var(--color-warning); 
+            text-shadow: 0 0 15px rgba(245, 158, 11, 0.3);
+        }
+
+        .action-container {
+            display: flex;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .reset-btn {
+            width: 100%;
+            font-size: 0.9rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            padding: 16px 0;
+            border: 1px solid var(--border-color);
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text-primary);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .reset-btn:hover {
+            background: var(--text-primary);
+            color: var(--bg-gradient-2);
+            border-color: var(--text-primary);
+            transform: translateY(-1px);
+        }
+
+        .config-block {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 24px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            box-shadow: var(--panel-shadow);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+
+        .config-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+        }
+
+        .config-group select {
+            background: rgba(0, 0, 0, 0.25);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 12px 14px;
+            font-size: 0.85rem;
+            border-radius: 10px;
+            cursor: pointer;
+            outline: none;
+            width: 100%;
+            transition: border-color 0.2s ease;
+        }
+
+        .config-group select:focus {
+            border-color: var(--color-accent);
+        }
+
+        .tips-panel {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 28px;
+            box-shadow: var(--panel-shadow);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+
+        .tips-panel h3 {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--color-accent);
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .tips-select-wrapper {
+            margin-bottom: 16px;
+        }
+
+        .tips-content {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+
+        .tips-content strong {
+            color: var(--text-primary);
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+        }
+
+        .stats-panel {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 28px;
+            box-shadow: var(--panel-shadow);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+
+        .stats-panel h3 {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-primary);
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 12px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
+            transition: transform 0.2s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        .stat-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.6rem;
+            font-weight: 500;
+        }
+
+        .session-log-header {
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .log-list {
+            list-style: none;
+            max-height: 140px;
+            overflow-y: auto;
+            font-size: 0.85rem;
+        }
+
+        .log-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .clear-stats-btn {
+            background: transparent;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: var(--color-danger);
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            padding: 10px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.2s ease;
+        }
+        .clear-stats-btn:hover { 
+            background: rgba(239, 68, 68, 0.08); 
+            border-color: var(--color-danger);
+        }
+        
+        .log-list::-webkit-scrollbar { width: 4px; }
+        .log-list::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 2px; }
+    </style>
+</head>
+<body>
+
+    <div class="workspace-grid">
+        
+        <div class="workspace-stack">
+            <div class="app-panel">
+                <div class="panel-header">
+                    <h1>Training Arena</h1>
+                    <div class="status-badge your-turn" id="gameStatus">Your Turn (X)</div>
+                </div>
+
+                <div class="game-grid" id="board">
+                    <div class="game-cell" data-index="0"></div>
+                    <div class="game-cell" data-index="1"></div>
+                    <div class="game-cell" data-index="2"></div>
+                    <div class="game-cell" data-index="3"></div>
+                    <div class="game-cell" data-index="4"></div>
+                    <div class="game-cell" data-index="5"></div>
+                    <div class="game-cell" data-index="6"></div>
+                    <div class="game-cell" data-index="7"></div>
+                    <div class="game-cell" data-index="8"></div>
+                </div>
+
+                <div class="action-container">
+                    <button class="reset-btn" id="resetBtn">Reset Board</button>
+                </div>
+            </div>
+
+            <div class="config-block">
+                <div class="config-group">
+                    <label for="aiLevelSelect">Opponent AI Core</label>
+                    <select id="aiLevelSelect">
+                        <option value="easy">Easy (Randomizer)</option>
+                        <option value="medium">Medium (Blocker/Tactical)</option>
+                        <option value="expert" selected>Expert (Unbeatable Minimax)</option>
+                    </select>
+                </div>
+                <div class="config-group">
+                    <label for="themeSelect">Visual Theme</label>
+                    <select id="themeSelect" onchange="applyTheme(this.value)">
+                        <option value="default">Neon Slate</option>
+                        <option value="theme-emerald">Emerald Minimalist</option>
+                        <option value="theme-amber">Cyber Amber</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="workspace-stack">
+            <div class="tips-panel">
+                <h3>
+                    <span>Strategy Playbook</span>
+                    <span style="font-size: 0.7rem; text-transform:none; color: var(--text-secondary); font-weight: normal;">Sourced from Video Tutorials</span>
+                </h3>
+                <div class="tips-select-wrapper">
+                    <select id="strategySelect" onchange="loadStrategyTip(this.value)" style="width:100%; padding:12px; background:rgba(0,0,0,0.25); border:1px solid var(--border-color); color:var(--text-primary); border-radius:10px; outline:none;">
+                        <option value="cornerOpen">Opening Sequence: The Corner Trap</option>
+                        <option value="centerDefend">Defending Strategy: Facing Center Openers</option>
+                        <option value="forkTrick">Advanced Concept: Building Double Fork Threats</option>
+                        <option value="neverLose">The Golden Rule: How to Guarantee a Draw</option>
+                    </select>
+                </div>
+                <div class="tips-content" id="tipsContentBox"></div>
+            </div>
+
+            <div class="stats-panel">
+                <h3>Performance Matrix</h3>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <span class="stat-label">Player Wins</span>
+                        <div class="stat-value" id="statWins">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">AI Losses</span>
+                        <div class="stat-value" id="statLosses">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Drawn Encounters</span>
+                        <div class="stat-value" id="statDraws">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Total Moves</span>
+                        <div class="stat-value" id="statMoves">0</div>
+                    </div>
+                </div>
+
+                <div class="session-log">
+                    <div class="session-log-header">
+                        <span>Arena History Logs</span>
+                        <span id="logCount" style="color: var(--color-accent)">0 records</span>
+                    </div>
+                    <ul class="log-list" id="logList"></ul>
+                </div>
+                <button class="clear-stats-btn" onclick="clearTelemetry()">Flush Training Metrics</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const strategyPlaybook = {
+            cornerOpen: {
+                title: "The Corner Opener Trap (High-Win Strategy)",
+                desc: "Most YouTube tactical breakdowns reveal that opening in a corner is the most optimal move. If your opponent fails to claim the exact center in response, you can guarantee a forced win sequence by claiming a secondary corner next, allowing you to generate unblockable double-threat forks."
+            },
+            centerDefend: {
+                title: "Defending Against Center Claims",
+                desc: "When playing second (O) and the opponent immediately stakes the center square, video tutorials highlight that your safest play is always a corner. Stepping onto an edge square against an expert opener immediately opens a path for them to force a game over."
+            },
+            forkTrick: {
+                title: "Creating Unblockable Double Threats",
+                desc: "A fork happens when you set up two independent winning lines simultaneously. Because your opponent can only block one space per turn, planning ahead to secure opposing corners forces an inevitable victory on your subsequent move."
+            },
+            neverLose: {
+                title: "The Golden Rule of Perfect Play",
+                desc: "Tic-Tac-Toe is mathematically classified as a 'solved game'. As verified by computer science channels, if both sides make perfectly rational choices without mistakes, the engine will hit a draw every single time. Always look ahead 2 moves to calculate blocks."
+            }
+        };
+
+        let stats = { wins: 0, losses: 0, draws: 0, moves: 0, log: [] };
+        
+        if(localStorage.getItem('tttSuite_Stats')) {
+            stats = JSON.parse(localStorage.getItem('tttSuite_Stats'));
+        }
+        if(localStorage.getItem('tttSuite_Theme')) {
+            const savedTheme = localStorage.getItem('tttSuite_Theme');
+            document.getElementById('themeSelect').value = savedTheme;
+            applyTheme(savedTheme);
+        }
+
+        function applyTheme(className) {
+            document.body.className = '';
+            if (className !== 'default') document.body.classList.add(className);
+            localStorage.setItem('tttSuite_Theme', className);
+        }
+
+        function loadStrategyTip(key) {
+            const data = strategyPlaybook[key];
+            document.getElementById('tipsContentBox').innerHTML = `<strong>${data.title}</strong>${data.desc}`;
+        }
+
+        function commitStats() {
+            localStorage.setItem('tttSuite_Stats', JSON.stringify(stats));
+            renderStatsUI();
+        }
+
+        function renderStatsUI() {
+            document.getElementById('statWins').textContent = stats.wins;
+            document.getElementById('statLosses').textContent = stats.losses;
+            document.getElementById('statDraws').textContent = stats.draws;
+            document.getElementById('statMoves').textContent = stats.moves;
+            document.getElementById('logCount').textContent = `${stats.log.length} games recorded`;
+
+            const list = document.getElementById('logList');
+            list.innerHTML = '';
+            stats.log.slice().reverse().forEach(item => {
+                const li = document.createElement('li');
+                li.className = 'log-item';
+                li.innerHTML = `<span>vs AI (${item.difficulty})</span> <span style="color:${item.resColor}; font-weight: 600;">${item.result}</span>`;
+                list.appendChild(li);
+            });
+        }
+
+        function appendLogRecord(difficulty, result) {
+            let resColor = 'var(--text-secondary)';
+            if(result === 'WIN') resColor = 'var(--color-success)';
+            if(result === 'LOSS') resColor = 'var(--color-danger)';
+            
+            stats.log.push({ difficulty: difficulty.toUpperCase(), result: result, resColor: resColor });
+            if(stats.log.length > 20) stats.log.shift();
+            commitStats();
+        }
+
+        function clearTelemetry() {
+            if(confirm("Flush layout tracking sheets and reset your training scorecard history?")) {
+                stats = { wins: 0, losses: 0, draws: 0, moves: 0, log: [] };
+                commitStats();
+            }
+        }
+
+        const boardElement = document.getElementById('board');
+        const gameStatus = document.getElementById('gameStatus');
+        const resetBtn = document.getElementById('resetBtn');
+        const aiLevelSelect = document.getElementById('aiLevelSelect');
+        
+        let board = ["", "", "", "", "", "", "", "", ""];
+        let isGameActive = true;
+        const playerMarker = "X";
+        const aiMarker = "O";
+
+        const winningConditions = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8],
+            [0, 3, 6], [1, 4, 7], [2, 5, 8],
+            [0, 4, 8], [2, 4, 6]
+        ];
+
+        boardElement.addEventListener('click', (e) => {
+            const cell = e.target;
+            if(!cell.classList.contains('game-cell')) return;
+            
+            const index = cell.getAttribute('data-index');
+            if(board[index] !== "" || !isGameActive) return;
+
+            makeMove(index, playerMarker);
+            stats.moves++;
+            commitStats();
+            
+            if (checkWin(board, playerMarker)) {
+                endGame("WIN");
+            } else if (board.every(cell => cell !== "")) {
+                endGame("DRAW");
+            } else {
+                isGameActive = false;
+                gameStatus.textContent = "AI calculation...";
+                gameStatus.className = "status-badge";
+                setTimeout(triggerAiTurn, 400);
+            }
+        });
+
+        function makeMove(index, marker) {
+            board[index] = marker;
+            const cell = document.querySelector(`[data-index='${index}']`);
+            cell.textContent = marker;
+            cell.classList.add(marker === "X" ? "marker-x" : "marker-o");
+        }
+
+        function triggerAiTurn() {
+            if(!isGameActive && board.some(cell => cell === "")) {
+                const difficulty = aiLevelSelect.value;
+                let targetIndex;
+
+                if (difficulty === "easy") {
+                    targetIndex = getEasyMove();
+                } else if (difficulty === "medium") {
+                    targetIndex = getMediumMove();
+                } else {
+                    targetIndex = getExpertMove();
+                }
+
+                makeMove(targetIndex, aiMarker);
+                stats.moves++;
+                commitStats();
+
+                if (checkWin(board, aiMarker)) {
+                    endGame("LOSS");
+                } else if (board.every(cell => cell !== "")) {
+                    endGame("DRAW");
+                } else {
+                    isGameActive = true;
+                    gameStatus.textContent = "Your Turn (X)";
+                    gameStatus.className = "status-badge your-turn";
+                }
+            }
+        }
+
+        function getEasyMove() {
+            let empties = board.map((val, idx) => val === "" ? idx : null).filter(val => val !== null);
+            return empties[Math.floor(Math.random() * empties.length)];
+        }
+
+        function getMediumMove() {
+            for (let condition of winningConditions) {
+                let countAi = condition.filter(idx => board[idx] === aiMarker).length;
+                let countEmpty = condition.filter(idx => board[idx] === "").length;
+                if (countAi === 2 && countEmpty === 1) {
+                    return condition.find(idx => board[idx] === "");
+                }
+            }
+            for (let condition of winningConditions) {
+                let countPlayer = condition.filter(idx => board[idx] === playerMarker).length;
+                let countEmpty = condition.filter(idx => board[idx] === "").length;
+                if (countPlayer === 2 && countEmpty === 1) {
+                    return condition.find(idx => board[idx] === "");
+                }
+            }
+            return getEasyMove();
+        }
+
+        function getExpertMove() {
+            let bestScore = -Infinity;
+            let move;
+            for(let i = 0; i < 9; i++) {
+                if(board[i] === "") {
+                    board[i] = aiMarker;
+                    let score = minimax(board, 0, false);
+                    board[i] = "";
+                    if(score > bestScore) {
+                        bestScore = score;
+                        move = i;
+                    }
+                }
+            }
+            return move;
+        }
+
+        function minimax(tempBoard, depth, isMaximizing) {
+            if (checkWin(tempBoard, aiMarker)) return 10 - depth;
+            if (checkWin(tempBoard, playerMarker)) return depth - 10;
+            if (tempBoard.every(c => c !== "")) return 0;
+
+            if (isMaximizing) {
+                let bestScore = -Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (tempBoard[i] === "") {
+                        tempBoard[i] = aiMarker;
+                        let score = minimax(tempBoard, depth + 1, false);
+                        tempBoard[i] = "";
+                        bestScore = Math.max(score, bestScore);
+                    }
+                }
+                return bestScore;
+            } else {
+                let bestScore = Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (tempBoard[i] === "") {
+                        tempBoard[i] = playerMarker;
+                        let score = minimax(tempBoard, depth + 1, true);
+                        tempBoard[i] = "";
+                        bestScore = Math.min(score, bestScore);
+                    }
+                }
+                return bestScore;
+            }
+        }
+
+        function checkWin(currentBoard, marker) {
+            return winningConditions.some(condition => {
+                return condition.every(index => currentBoard[index] === marker);
+            });
+        }
+
+        function endGame(outcome) {
+            isGameActive = false;
+            const diff = aiLevelSelect.value;
+            if (outcome === "WIN") {
+                gameStatus.textContent = "Victory!";
+                gameStatus.className = "status-badge won";
+                stats.wins++;
+            } else if (outcome === "LOSS") {
+                gameStatus.textContent = "AI Wins";
+                gameStatus.className = "status-badge lost";
+                stats.losses++;
+            } else {
+                gameStatus.textContent = "Stalemate Draw";
+                gameStatus.className = "status-badge";
+                stats.draws++;
+            }
+            appendLogRecord(diff, outcome);
+        }
+
+        resetBtn.addEventListener('click', () => {
+            board = ["", "", "", "", "", "", "", "", ""];
+            isGameActive = true;
+            gameStatus.textContent = "Your Turn (X)";
+            gameStatus.className = "status-badge your-turn";
+            document.querySelectorAll('.game-cell').forEach(cell => {
+                cell.textContent = "";
+                cell.className = "game-cell";
+            });
+        });
+
+        loadStrategyTip('cornerOpen');
+        renderStatsUI();
+    </script>
+</body>
+</html>
